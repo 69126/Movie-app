@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Movie App</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: linear-gradient(to right, #141e30, #243b55);
+      color: white;
+      text-align: center;
+    }
+
+    input, select {
+      padding: 8px;
+      margin: 5px;
+      border-radius: 5px;
+      border: none;
+    }
+
+    button {
+      padding: 8px 12px;
+      margin: 5px;
+      border-radius: 5px;
+      border: none;
+      cursor: pointer;
+      background: #ff9800;
+      color: white;
+    }
+
+    .card {
+      background: #1e1e1e;
+      padding: 15px;
+      margin: 10px auto;
+      width: 250px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.5);
+    }
+
+    .container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>🎬 Movie Recommendations</h1>
+
+<input id="title" placeholder="Title">
+<input id="genre" placeholder="Genre">
+<input id="rating" type="number" placeholder="Rating">
+<select id="rec">
+  <option>Yes</option>
+  <option>No</option>
+</select>
+
+<button onclick="addMovie()">Add Movie</button>
+
+<br><br>
+
+<select onchange="filterMovies(this.value)">
+  <option value="">All Ratings</option>
+  <option value="5">5</option>
+  <option value="4">4</option>
+  <option value="3">3</option>
+</select>
+
+<div class="container" id="movies"></div>
+
+<script>
+async function fetchMovies(url="/movies") {
+  const res = await fetch(url);
+  const data = await res.json();
+
+  document.getElementById("movies").innerHTML =
+    data.map(m => `
+      <div class="card">
+        <h3>${m.title}</h3>
+        <p>${m.genre}</p>
+        <p>⭐ ${m.rating}</p>
+        <p>Recommended: ${m.recommendation}</p>
+        <button onclick="editMovie(${m.id})">Edit</button>
+        <button onclick="deleteMovie(${m.id})">Delete</button>
+      </div>
+    `).join("");
+}
+
+async function addMovie() {
+  await fetch("/movies", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: title.value,
+      genre: genre.value,
+      rating: rating.value,
+      recommendation: rec.value
+    })
+  });
+  
+    title.value = "";
+  genre.value = "";
+  rating.value = "";
+
+  alert("Movie added!");
+
+  fetchMovies();
+}
+
+async function deleteMovie(id) {
+  await fetch(`/movies/${id}`, { method: "DELETE" });
+  fetchMovies();
+}
+
+function filterMovies(rating) {
+  fetchMovies(rating ? `/movies?rating=${rating}` : "/movies");
+}
+
+fetchMovies();
+
+async function editMovie(id) {
+  const newTitle = prompt("Enter new title:");
+  const newGenre = prompt("Enter new genre:");
+  const newRating = prompt("Enter new rating:");
+  const newRec = prompt("Recommended (Yes/No):");
+
+  await fetch(`/movies/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: newTitle,
+      genre: newGenre,
+      rating: newRating,
+      recommendation: newRec
+    })
+  });
+
+  fetchMovies();
+}
+</script>
+
+</body>
+</html>
